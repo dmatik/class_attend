@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
+import { MotionGlobalConfig } from 'framer-motion'
+
+// Skip framer-motion animations in Happy-DOM to avoid incomplete Web Animations API crashes
+MotionGlobalConfig.skipAnimations = true
 
 // 1. Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
