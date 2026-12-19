@@ -53,7 +53,7 @@ export function DatePicker({ date, setDate, placeholder, className }: DatePicker
                     selected={date}
                     onSelect={handleSelect} // Auto-close on select
                     defaultMonth={date}
-                    initialFocus
+                    autoFocus
                 />
             </PopoverContent>
         </Popover>
