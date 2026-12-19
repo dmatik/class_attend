@@ -1,4 +1,5 @@
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import cors from 'cors';
 import path from 'path';
 import crypto from 'crypto';
@@ -20,42 +21,28 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 
-// In-memory rate limiting map: ip -> { count, resetAt }
-const authRateLimits = new Map();
-function rateLimitAuth(maxAttempts = (process.env.NODE_ENV === 'test' ? 1000 : 60), windowMs = 60 * 1000) {
-  return (req, res, next) => {
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    const now = Date.now();
-    const record = authRateLimits.get(ip) || { count: 0, resetAt: now + windowMs };
-
-    if (now > record.resetAt) {
-      record.count = 0;
-      record.resetAt = now + windowMs;
-    }
-
-    record.count++;
-    authRateLimits.set(ip, record);
-
-    if (record.count > maxAttempts) {
-      return res.status(429).json({
-        error: 'too_many_requests',
-        message: 'Too many authentication attempts. Please try again in a minute.'
-      });
-    }
-
-    next();
-  };
-}
-
-// Periodic cleanup of rate limits every 10 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, rec] of authRateLimits.entries()) {
-    if (rec.resetAt < now) {
-      authRateLimits.delete(ip);
-    }
+// Express rate limiters (recognized by CodeQL and protects against brute-force / DoS)
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: process.env.NODE_ENV === 'test' ? 10000 : 1000,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: 'too_many_requests',
+    message: 'Too many requests. Please try again later.'
   }
-}, 10 * 60 * 1000).unref();
+});
+
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: process.env.NODE_ENV === 'test' ? 1000 : 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: 'too_many_requests',
+    message: 'Too many authentication attempts. Please try again in a minute.'
+  }
+});
 
 // In-memory WebAuthn challenges: challengeId -> { challenge, userId, username, expiresAt }
 const webauthnChallenges = new Map();
@@ -141,6 +128,7 @@ function safeJsonParse(value, fallback = []) {
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' })); // Support bulk session sync and avatar upload up to 5MB (Base64)
+app.use(generalLimiter);
 
 // Cache-Control headers for all API requests
 app.use('/api', (req, res, next) => {
@@ -198,7 +186,7 @@ function requireAdmin(req, res, next) {
 /* --- Auth Routes --- */
 
 // POST /api/auth/login
-app.post('/api/auth/login', rateLimitAuth(20, 60000), (req, res) => {
+app.post('/api/auth/login', authLimiter, (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required' });
@@ -378,7 +366,7 @@ app.post('/api/auth/passkey/login-options', async (req, res) => {
 });
 
 // POST /api/auth/passkey/login-verify (Verify passkey authentication and issue JWT token)
-app.post('/api/auth/passkey/login-verify', rateLimitAuth(20, 60000), async (req, res) => {
+app.post('/api/auth/passkey/login-verify', authLimiter, async (req, res) => {
   try {
     const { response, challengeId } = req.body;
     if (!response || !challengeId) {

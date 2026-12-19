@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import db from '../../server/db.js';
 import bcrypt from 'bcryptjs';
 import { Page, expect } from '@playwright/test';
@@ -13,9 +14,9 @@ export interface TestUser {
  * Creates a unique dedicated test user directly in the database.
  */
 export function createTestUser(role: 'admin' | 'user' = 'admin'): TestUser {
-  const uniqueId = `e2e_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const username = `e2e_user_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const password = `Pass_${Date.now()}!`;
+  const uniqueId = `e2e_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const username = `e2e_user_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const password = `Pass_${crypto.randomBytes(6).toString('hex')}!`;
   const salt = bcrypt.genSaltSync(10);
   const passwordHash = bcrypt.hashSync(password, salt);
   const now = new Date().toISOString();
