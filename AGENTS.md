@@ -14,8 +14,8 @@ Welcome to `class_attend`. This document serves as the primary project-level ins
    * Always create and work on a dedicated side branch (e.g., `feature/<name>`, `fix/<name>`, `chore/<name>`).
    * When instructed by the user to commit and push, always push to the side branch and open a Pull Request.
 3. **Testing & Runner Discipline**:
-   * **Vitest** runs unit and component tests (`src/**/*.{test,spec}.{ts,tsx}`) inside `happy-dom`. This is the **only** test suite that runs in GitHub Actions CI.
-   * **Playwright** runs end-to-end browser tests (`e2e/*.spec.ts`) **locally only**. Never add Playwright commands or browser installs to `.github/workflows/`.
+   * **Vitest** runs unit and component tests (`src/**/*.{test,spec}.{ts,tsx}`) inside `happy-dom` (CI job: `Unit Tests`).
+   * **Playwright** runs end-to-end browser tests (`e2e/*.spec.ts`) locally and in a dedicated CI job (`E2E Tests` using Chromium). Keep Vitest (`src/`) and Playwright (`e2e/`) strictly separated so Vitest never runs Playwright specs.
    * **Zero Test Pollution**: All Playwright E2E tests **must** create a dedicated, uniquely-named temporary user (`createTestUser('admin')` from `e2e/helpers/auth.ts`) and tear it down in `afterEach`. Never mutate or log in as existing production records (`admin-default`).
 3. **Bilingual & RTL Integrity**:
    * The app supports **Hebrew (RTL, default)** and **English (LTR)**.
