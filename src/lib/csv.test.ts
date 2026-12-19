@@ -220,10 +220,10 @@ describe('csv utility', () => {
         })
 
         it('handles sessions with missing dates or undefined attendance gracefully', () => {
-            const corruptedSessions: any[] = [
+            const corruptedSessions = [
                 { id: 'c1', courseId: 'c1', courseName: 'Test', date: undefined },
                 { id: 'c2', courseId: 'c1', courseName: 'Test', date: '2026-06-01' }
-            ]
+            ] as unknown as Session[]
 
             const csv = generateCourseCsv({
                 stats: mockStats,
@@ -268,7 +268,7 @@ describe('csv utility', () => {
     describe('downloadCsv', () => {
         let originalCreateObjectURL: typeof URL.createObjectURL
         let originalRevokeObjectURL: typeof URL.revokeObjectURL
-        let mockBlob: any = null
+        let mockBlob: Blob | null = null
 
         beforeEach(() => {
             vi.useFakeTimers()
@@ -304,7 +304,7 @@ describe('csv utility', () => {
 
             expect(URL.createObjectURL).toHaveBeenCalled()
             expect(mockBlob).toBeInstanceOf(Blob)
-            expect(mockBlob.type).toBe('text/csv;charset=utf-8;')
+            expect(mockBlob?.type).toBe('text/csv;charset=utf-8;')
 
             expect(appendChildSpy).toHaveBeenCalled()
             expect(clickSpy).toHaveBeenCalled()

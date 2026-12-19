@@ -24,7 +24,7 @@ describe('SQLite Database & Auth System', () => {
   })
 
   it('initializes database with default admin user (admin / admin)', () => {
-    const adminUser = db.prepare('SELECT * FROM users WHERE role = ?').get('admin') as any
+    const adminUser = db.prepare('SELECT * FROM users WHERE role = ?').get('admin') as { username: string; role: string; password_hash: string }
     expect(adminUser).toBeDefined()
     expect(adminUser.username).toBe('admin')
     expect(adminUser.role).toBe('admin')
@@ -36,7 +36,7 @@ describe('SQLite Database & Auth System', () => {
     db.prepare("UPDATE users SET username = 'admin_updated', password_hash = ? WHERE id = 'admin-default'")
       .run(newHash)
 
-    const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get('admin-default') as any
+    const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get('admin-default') as { username: string; password_hash: string }
     expect(updatedUser.username).toBe('admin_updated')
     expect(bcrypt.compareSync('newSecretPassword123', updatedUser.password_hash)).toBe(true)
 
@@ -83,12 +83,12 @@ describe('SQLite Database & Auth System', () => {
     `).run('c2', user2Id, 'User 2 Course', '2026-03-01', '[2]', now)
 
     // Verify user 1 only sees user 1 courses
-    const user1Courses = db.prepare('SELECT * FROM courses WHERE user_id = ?').all(user1Id) as any[]
+    const user1Courses = db.prepare('SELECT * FROM courses WHERE user_id = ?').all(user1Id) as Array<{ name: string }>
     expect(user1Courses).toHaveLength(1)
     expect(user1Courses[0].name).toBe('User 1 Course')
 
     // Verify user 2 only sees user 2 courses
-    const user2Courses = db.prepare('SELECT * FROM courses WHERE user_id = ?').all(user2Id) as any[]
+    const user2Courses = db.prepare('SELECT * FROM courses WHERE user_id = ?').all(user2Id) as Array<{ name: string }>
     expect(user2Courses).toHaveLength(1)
     expect(user2Courses[0].name).toBe('User 2 Course')
   })
@@ -152,7 +152,12 @@ describe('SQLite Database & Auth System', () => {
     )
 
     // Retrieve and verify
-    const authRecord = db.prepare('SELECT * FROM authenticators WHERE id = ?').get('cred-id-123') as any
+    const authRecord = db.prepare('SELECT * FROM authenticators WHERE id = ?').get('cred-id-123') as {
+      user_id: string
+      device_name: string
+      public_key: Buffer
+      transports: string
+    }
     expect(authRecord).toBeDefined()
     expect(authRecord.user_id).toBe(tempUserId)
     expect(authRecord.device_name).toBe('MacBook Pro Touch ID')
@@ -162,7 +167,7 @@ describe('SQLite Database & Auth System', () => {
     // Update counter and last_used
     const later = new Date(Date.now() + 1000).toISOString()
     db.prepare('UPDATE authenticators SET counter = ?, last_used_at = ? WHERE id = ?').run(1, later, 'cred-id-123')
-    const updatedRecord = db.prepare('SELECT * FROM authenticators WHERE id = ?').get('cred-id-123') as any
+    const updatedRecord = db.prepare('SELECT * FROM authenticators WHERE id = ?').get('cred-id-123') as { counter: number; last_used_at: string }
     expect(updatedRecord.counter).toBe(1)
     expect(updatedRecord.last_used_at).toBe(later)
 
@@ -174,7 +179,7 @@ describe('SQLite Database & Auth System', () => {
 
   it('correctly queries admin count without SQLite syntax error and identifies sole admin', () => {
     // Check sole admin count using parameterized query
-    const adminCount = (db.prepare('SELECT COUNT(*) as c FROM users WHERE role = ?').get('admin') as any).c
+    const adminCount = (db.prepare('SELECT COUNT(*) as c FROM users WHERE role = ?').get('admin') as { c: number }).c
     expect(adminCount).toBeGreaterThanOrEqual(1)
 
     // Demoting when adminCount <= 1 should be forbidden
@@ -182,7 +187,7 @@ describe('SQLite Database & Auth System', () => {
     expect(isSoleAdmin).toBe(true)
 
     // Verify default admin identification
-    const defaultAdmin = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get('admin-default') as any
+    const defaultAdmin = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get('admin-default') as { id: string; username: string; role: string }
     expect(defaultAdmin).toBeDefined()
     expect(defaultAdmin.username).toBe('admin')
     expect(defaultAdmin.role).toBe('admin')
@@ -225,7 +230,11 @@ describe('SQLite Database & Auth System', () => {
       now
     )
 
-    const savedSession = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId) as any
+    const savedSession = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId) as {
+      attendance_details: string
+      replacement_for_session_id: string
+      replacement_session_id: string
+    }
     expect(savedSession).toBeDefined()
     expect(savedSession.attendance_details).toBe('Doctor appointment notes')
     expect(savedSession.replacement_for_session_id).toBe('orig-session-1')
@@ -236,11 +245,11 @@ describe('SQLite Database & Auth System', () => {
   })
 
   it('persists and retrieves auto-generated jwt_secret in settings table', () => {
-    const settingRow = db.prepare('SELECT value FROM settings WHERE key = ?').get('jwt_secret') as any
+    const settingRow = db.prepare('SELECT value FROM settings WHERE key = ?').get('jwt_secret') as { value: string } | undefined
     if (!settingRow) {
       db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('jwt_secret', 'test-secret-value-123')
     }
-    const retrieved = db.prepare('SELECT value FROM settings WHERE key = ?').get('jwt_secret') as any
+    const retrieved = db.prepare('SELECT value FROM settings WHERE key = ?').get('jwt_secret') as { value: string }
     expect(retrieved).toBeDefined()
     expect(typeof retrieved.value).toBe('string')
     expect(retrieved.value.length).toBeGreaterThanOrEqual(16)
@@ -255,14 +264,14 @@ describe('SQLite Database & Auth System', () => {
       VALUES (?, 'tv_user', 'hash', 'user', 0, ?, ?)
     `).run(testUserId, now, now)
 
-    const initialUser = db.prepare('SELECT token_version FROM users WHERE id = ?').get(testUserId) as any
+    const initialUser = db.prepare('SELECT token_version FROM users WHERE id = ?').get(testUserId) as { token_version: number }
     expect(initialUser.token_version).toBe(0)
 
     // Simulate password change
     db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ?')
       .run('new_hash', now, testUserId)
 
-    const updatedUser = db.prepare('SELECT token_version FROM users WHERE id = ?').get(testUserId) as any
+    const updatedUser = db.prepare('SELECT token_version FROM users WHERE id = ?').get(testUserId) as { token_version: number }
     expect(updatedUser.token_version).toBe(1)
 
     // Clean up

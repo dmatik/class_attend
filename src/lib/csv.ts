@@ -35,6 +35,7 @@ export function escapeCsvCell(cell: unknown): string {
     let str = String(cell)
 
     // Strip null bytes and non-printable control characters (preserving newline/tab/carriage return)
+    // eslint-disable-next-line no-control-regex
     str = str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
 
     // Neutralize formula injection if trimmed cell starts with a trigger character
@@ -151,6 +152,7 @@ export function generateCsvFilename(courseName?: string | null): string {
     // Strip illegal filename characters, control chars, and BIDI override characters
     const sanitized = raw
         .replace(/[\\/:*?"<>|]/g, "_")
+        // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e]/g, "")
         .trim()
         .slice(0, 80) // Prevent OS filesystem path limit exhaustion

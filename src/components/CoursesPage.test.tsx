@@ -7,7 +7,7 @@ import type { Course } from '@/types'
 // Mock react-i18next
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, params?: any) => {
+        t: (key: string, params?: Record<string, unknown>) => {
             // Handle interpolation for delete confirmation
             if (key === 'management.delete_course_description' && params?.courseName) {
                 return `Delete ${params.courseName}?`
@@ -22,7 +22,7 @@ vi.mock('react-i18next', () => ({
 
 // Mock DatePicker to be a simple input for testing
 vi.mock('@/components/ui/date-picker', () => ({
-    DatePicker: ({ date, setDate, placeholder }: any) => (
+    DatePicker: ({ date, setDate, placeholder }: { date?: Date; setDate: (d?: Date) => void; placeholder?: string }) => (
         <input
             data-testid="mock-datepicker"
             placeholder={placeholder}
@@ -34,16 +34,16 @@ vi.mock('@/components/ui/date-picker', () => ({
 
 // Mock UI components to simplify testing
 vi.mock('@/components/ui/tabs', () => ({
-    Tabs: ({ children, value, onValueChange }: any) => (
+    Tabs: ({ children, value, onValueChange }: { children: React.ReactNode; value: string; onValueChange: (val: string) => void }) => (
         <div data-testid="tabs" data-value={value}>
             <div data-testid="tabs-trigger-count" onClick={() => onValueChange('count')}>Count Tab</div>
             <div data-testid="tabs-trigger-date" onClick={() => onValueChange('date')}>Date Tab</div>
             {children}
         </div>
     ),
-    TabsList: ({ children }: any) => <div>{children}</div>,
-    TabsTrigger: ({ children, value }: any) => <button data-value={value}>{children}</button>,
-    TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+    TabsList: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    TabsTrigger: ({ children, value }: { children: React.ReactNode; value: string }) => <button data-value={value}>{children}</button>,
+    TabsContent: ({ children, value }: { children: React.ReactNode; value: string }) => <div data-testid={`tab-content-${value}`}>{children}</div>,
 }))
 
 // Mock icons

@@ -7,7 +7,7 @@ import type { Course } from '@/types'
 // Mock react-i18next
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, params?: any) => {
+        t: (key: string, params?: Record<string, unknown>) => {
             if (key === 'management.sharing.title' && params?.courseName) {
                 return `Sharing: ${params.courseName}`
             }
@@ -24,7 +24,7 @@ vi.mock('react-i18next', () => ({
 
 // Mock Lucide icons
 vi.mock('lucide-react', async (importOriginal) => {
-    const actual: any = await importOriginal()
+    const actual = await importOriginal<Record<string, unknown>>()
     return {
         ...actual,
         Users: () => <span data-testid="icon-users" />,
@@ -123,7 +123,7 @@ describe('ShareCourseDialog Component', () => {
 
     it('allows removing a member when multiple members exist', async () => {
         const onCourseUpdated = vi.fn()
-        global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+        global.fetch = vi.fn().mockImplementation((url: string, opts?: RequestInit) => {
             if (opts?.method === 'DELETE') {
                 return Promise.resolve({
                     ok: true,
@@ -172,7 +172,7 @@ describe('ShareCourseDialog Component', () => {
         const onLeaveCourse = vi.fn()
         const onClose = vi.fn()
 
-        global.fetch = vi.fn().mockImplementation((_url: string, opts?: any) => {
+        global.fetch = vi.fn().mockImplementation((_url: string, opts?: RequestInit) => {
             if (opts?.method === 'DELETE') {
                 return Promise.resolve({
                     ok: true,

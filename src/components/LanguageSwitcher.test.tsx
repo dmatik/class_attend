@@ -21,10 +21,10 @@ vi.mock('react-i18next', () => ({
 
 // Mock UI components to simplify testing
 vi.mock('@/components/ui/dropdown-menu', () => ({
-    DropdownMenu: ({ children, dir }: any) => <div data-testid="dropdown-menu" data-dir={dir}>{children}</div>,
-    DropdownMenuTrigger: ({ children }: any) => <div data-testid="dropdown-trigger">{children}</div>,
-    DropdownMenuContent: ({ children }: any) => <div data-testid="dropdown-content">{children}</div>,
-    DropdownMenuItem: ({ children, onClick }: any) => (
+    DropdownMenu: ({ children, dir }: { children: React.ReactNode; dir?: string }) => <div data-testid="dropdown-menu" data-dir={dir}>{children}</div>,
+    DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div data-testid="dropdown-trigger">{children}</div>,
+    DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dropdown-content">{children}</div>,
+    DropdownMenuItem: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
         <button data-testid="dropdown-item" onClick={onClick}>
             {children}
         </button>
@@ -32,7 +32,7 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
 }))
 
 vi.mock('@/components/ui/button', () => ({
-    Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+    Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button>,
 }))
 
 describe('LanguageSwitcher Component', () => {

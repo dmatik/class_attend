@@ -18,11 +18,18 @@ vi.mock('react-i18next', () => ({
 // Mock framer-motion to avoid animation issues
 vi.mock('framer-motion', async () => {
     const actual = await vi.importActual('framer-motion')
+    const stripMotionProps = (props: Record<string, unknown>) => {
+        const clean = { ...props }
+        delete clean.layout
+        delete clean.whileTap
+        delete clean.whileHover
+        return clean
+    }
     return {
         ...actual,
         AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
         motion: {
-            div: ({ children, layout, whileTap, whileHover, ...props }: any) => <div {...props}>{children}</div>,
+            div: ({ children, ...props }: { children?: React.ReactNode } & Record<string, unknown>) => <div {...stripMotionProps(props)}>{children}</div>,
         }
     }
 })
@@ -37,7 +44,7 @@ vi.mock('lucide-react', () => ({
 
 // Mock AttendanceCard - we'll just render a simple div with session data
 vi.mock('./AttendanceCard', () => ({
-    AttendanceCard: ({ session, isNext }: any) => (
+    AttendanceCard: ({ session, isNext }: { session: Session; isNext?: boolean }) => (
         <div data-testid={`attendance-card-${session.id}`} data-is-next={isNext}>
             <div>{session.courseName}</div>
             <div>{session.date}</div>
@@ -49,26 +56,28 @@ vi.mock('./AttendanceCard', () => ({
 
 // Mock UI components
 vi.mock('@/components/ui/select', () => ({
-    Select: ({ children, value, onValueChange }: any) => (
+    Select: ({ children, value, onValueChange }: { children: React.ReactNode; value?: string; onValueChange?: (val: string) => void }) => (
         <div data-testid="mock-select" data-value={value}>
             {React.Children.map(children, child => {
-                if (child?.type?.name === 'SelectContent') {
-                    return React.cloneElement(child, { onValueChange })
+                if (React.isValidElement(child) && (child.type as { name?: string })?.name === 'SelectContent') {
+                    return React.cloneElement(child as React.ReactElement<{ onValueChange?: (val: string) => void }>, { onValueChange })
                 }
                 return child
             })}
         </div>
     ),
-    SelectTrigger: ({ children }: any) => <div>{children}</div>,
-    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-    SelectContent: ({ children, onValueChange }: any) => (
+    SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    SelectValue: ({ placeholder }: { placeholder?: string }) => <span>{placeholder}</span>,
+    SelectContent: ({ children, onValueChange }: { children: React.ReactNode; onValueChange?: (val: string) => void }) => (
         <div data-testid="select-content">
             {React.Children.map(children, child =>
-                React.cloneElement(child, { onValueChange })
+                React.isValidElement(child)
+                    ? React.cloneElement(child as React.ReactElement<{ onValueChange?: (val: string) => void }>, { onValueChange })
+                    : child
             )}
         </div>
     ),
-    SelectItem: ({ value, children, onValueChange }: any) => (
+    SelectItem: ({ value, children, onValueChange }: { value: string; children: React.ReactNode; onValueChange?: (val: string) => void }) => (
         <button
             data-testid={`select-item-${value}`}
             onClick={() => onValueChange?.(value)}
@@ -79,7 +88,7 @@ vi.mock('@/components/ui/select', () => ({
 }))
 
 vi.mock('@/components/ui/switch', () => ({
-    Switch: ({ checked, onCheckedChange, id }: any) => (
+    Switch: ({ checked, onCheckedChange, id }: { checked?: boolean; onCheckedChange: (checked: boolean) => void; id?: string }) => (
         <input
             type="checkbox"
             data-testid="mock-switch"
@@ -110,7 +119,7 @@ const mockCourses: Course[] = [
 // Use a fixed "today" for consistent testing
 const TODAY = '2023-06-15'
 vi.mock('date-fns', async () => {
-    const actual = await vi.importActual('date-fns') as any
+    const actual = await vi.importActual<typeof import('date-fns')>('date-fns')
     return {
         ...actual,
         format: (date: Date, formatStr: string) => {
@@ -132,19 +141,18 @@ vi.mock('date-fns', async () => {
 
 // Override Date for consistent testing
 const RealDate = Date;
-(globalThis as any).Date = class extends RealDate {
-    constructor(...args: any[]) {
+globalThis.Date = class extends RealDate {
+    constructor(...args: [] | ConstructorParameters<DateConstructor>) {
         if (args.length === 0) {
             super('2023-06-15T12:00:00Z')
         } else {
-            // @ts-ignore - spread args for Date constructor
             super(...args)
         }
     }
     static now() {
         return new RealDate('2023-06-15T12:00:00Z').getTime()
     }
-} as any
+} as DateConstructor
 
 const mockSessions: Session[] = [
     {
