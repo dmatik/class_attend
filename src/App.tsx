@@ -134,9 +134,11 @@ function App() {
   const [isInitialized, setIsInitialized] = useState(false)
   const [fetchError, setFetchError] = useState<string | null>(null)
 
+  const currentUserId = currentUser?.id
+
   // Fetch Courses & Sessions for current user
   useEffect(() => {
-    if (!token || !currentUser) {
+    if (!token || !currentUserId) {
       setLoading(false)
       return
     }
@@ -187,7 +189,7 @@ function App() {
         setFetchError(err.message || 'Connection error')
         setLoading(false)
       })
-  }, [token, currentUser?.id])
+  }, [token, currentUserId])
 
   // Filter State (Lifted from DailyView)
   const [showFuture, setShowFuture] = useState(() => {

@@ -29,48 +29,66 @@ export function ShareCourseDialog({
     const { t, i18n } = useTranslation()
     const { toast } = useToast()
 
-    const [members, setMembers] = React.useState<CourseMember[]>([])
+    const [members, setMembers] = React.useState<CourseMember[]>(() => (isOpen && course ? course.sharedWith || [] : []))
     const [allUsers, setAllUsers] = React.useState<CourseMember[]>([])
     const [selectedUserId, setSelectedUserId] = React.useState<string>("")
-    const [isLoadingUsers, setIsLoadingUsers] = React.useState(false)
+    const [isLoadingUsers, setIsLoadingUsers] = React.useState(() => Boolean(isOpen && course && token))
     const [isSubmitting, setIsSubmitting] = React.useState(false)
     const [removingUserId, setRemovingUserId] = React.useState<string | null>(null)
 
     // Sync members when course changes or dialog opens
-    React.useEffect(() => {
-        if (!isOpen || !course) return
+    const courseId = course?.id ?? null
+    const [prevSyncKey, setPrevSyncKey] = React.useState<{ isOpen: boolean; courseId: string | null }>({
+        isOpen,
+        courseId,
+    })
+    if (isOpen !== prevSyncKey.isOpen || courseId !== prevSyncKey.courseId) {
+        setPrevSyncKey({ isOpen, courseId })
+        if (isOpen && course) {
+            setMembers(course.sharedWith || [])
+            setSelectedUserId("")
+            if (token) {
+                setIsLoadingUsers(true)
+            }
+        }
+    }
 
-        setMembers(course.sharedWith || [])
-        setSelectedUserId("")
+    React.useEffect(() => {
+        if (!isOpen || !course || !token) return
+
+        let cancelled = false
 
         // Fetch fresh members for this course
-        if (token) {
-            fetch(`/api/courses/${course.id}/members`, {
-                headers: { Authorization: `Bearer ${token}` }
+        fetch(`/api/courses/${course.id}/members`, {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!cancelled && data?.members) {
+                    setMembers(data.members)
+                }
             })
-                .then(res => res.ok ? res.json() : null)
-                .then(data => {
-                    if (data?.members) {
-                        setMembers(data.members)
-                    }
-                })
-                .catch(err => console.error("Failed to fetch fresh course members:", err))
-        }
+            .catch(err => console.error("Failed to fetch fresh course members:", err))
 
         // Fetch all users for sharing selection
-        if (token) {
-            setIsLoadingUsers(true)
-            fetch('/api/users', {
-                headers: { Authorization: `Bearer ${token}` }
+        fetch('/api/users', {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!cancelled && data?.users) {
+                    setAllUsers(data.users)
+                }
             })
-                .then(res => res.ok ? res.json() : null)
-                .then(data => {
-                    if (data?.users) {
-                        setAllUsers(data.users)
-                    }
-                })
-                .catch(err => console.error("Failed to fetch users:", err))
-                .finally(() => setIsLoadingUsers(false))
+            .catch(err => console.error("Failed to fetch users:", err))
+            .finally(() => {
+                if (!cancelled) {
+                    setIsLoadingUsers(false)
+                }
+            })
+
+        return () => {
+            cancelled = true
         }
     }, [isOpen, course, token])
 

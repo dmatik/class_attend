@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Lock, User as UserIcon, Loader2, Fingerprint } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,11 +21,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [passkeyLoading, setPasskeyLoading] = useState(false)
-  const [hasPasskeySupport, setHasPasskeySupport] = useState(false)
-
-  useEffect(() => {
-    setHasPasskeySupport(isPasskeySupported())
-  }, [])
+  const [hasPasskeySupport] = useState(() => isPasskeySupported())
 
   const handlePasskeyLogin = async () => {
     setError(null)
