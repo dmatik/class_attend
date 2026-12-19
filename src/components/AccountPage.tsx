@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react"
+import { useState, useRef, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { User, Lock, Upload, LogOut, Check, Shield, Loader2, Camera, Trash2, Fingerprint, Plus, Smartphone, Laptop, Key } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -53,30 +53,34 @@ export function AccountPage({ user, token, onUpdateUser, onLogout }: AccountPage
 
   // Passkeys State
   const [passkeys, setPasskeys] = useState<PasskeyInfo[]>([])
-  const [loadingPasskeys, setLoadingPasskeys] = useState(false)
+  const [loadingPasskeys, setLoadingPasskeys] = useState(true)
   const [addingPasskey, setAddingPasskey] = useState(false)
   const [showAddPasskeyDialog, setShowAddPasskeyDialog] = useState(false)
   const [newPasskeyName, setNewPasskeyName] = useState("")
   const [passkeyToDelete, setPasskeyToDelete] = useState<PasskeyInfo | null>(null)
   const [deletingPasskey, setDeletingPasskey] = useState(false)
-  const [passkeySupported, setPasskeySupported] = useState(false)
-
-  const loadPasskeys = useCallback(async () => {
-    setLoadingPasskeys(true)
-    try {
-      const list = await fetchUserPasskeys(token)
-      setPasskeys(list)
-    } catch (err) {
-      console.error("Failed to load passkeys:", err)
-    } finally {
-      setLoadingPasskeys(false)
-    }
-  }, [token])
+  const [passkeySupported] = useState(() => isPasskeySupported())
 
   useEffect(() => {
-    setPasskeySupported(isPasskeySupported())
-    loadPasskeys()
-  }, [loadPasskeys])
+    let cancelled = false
+    fetchUserPasskeys(token)
+      .then((list) => {
+        if (!cancelled) {
+          setPasskeys(list)
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load passkeys:", err)
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingPasskeys(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token])
 
   const handleStartAddPasskey = () => {
     if (!passkeySupported) {

@@ -40,9 +40,11 @@ export function AttendanceCard({ session, sessions, isNext, onUpdate, onSchedule
     const [pendingStatusChange, setPendingStatusChange] = React.useState<'present' | 'clear' | null>(null)
 
     // Sync local state with prop changes
-    React.useEffect(() => {
+    const [prevAttendance, setPrevAttendance] = React.useState(session.attendance)
+    if (session.attendance !== prevAttendance) {
+        setPrevAttendance(session.attendance)
         setLocalAttendance(session.attendance)
-    }, [session.attendance])
+    }
 
     const isPresent = localAttendance?.status === 'present'
     const isAbsent = localAttendance?.status === 'absent'

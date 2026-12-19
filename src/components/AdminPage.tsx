@@ -149,8 +149,44 @@ export function AdminPage({ currentUser, token }: AdminPageProps) {
   }, [token, t, getErrorMessage])
 
   useEffect(() => {
-    fetchUsers()
-  }, [fetchUsers])
+    let cancelled = false
+
+    fetch("/api/admin/users", {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const msg = await getErrorMessage(res, "admin.fetch_failed")
+          throw new Error(msg)
+        }
+        return res.json()
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setUsers(data.users || [])
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          toast({
+            variant: "destructive",
+            title: t("common.error"),
+            description: err instanceof Error ? err.message : t("admin.fetch_failed")
+          })
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [token, t, getErrorMessage])
 
   // Handle Create User
   const handleCreateUser = async (e: React.FormEvent) => {

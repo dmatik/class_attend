@@ -57,13 +57,15 @@ export function DailyView({
     const [draftEventTypeFilter, setDraftEventTypeFilter] = React.useState(eventTypeFilter)
 
     // Sync draft state when modal opens
-    React.useEffect(() => {
+    const [prevIsFiltersOpen, setPrevIsFiltersOpen] = React.useState(isFiltersOpen)
+    if (isFiltersOpen !== prevIsFiltersOpen) {
+        setPrevIsFiltersOpen(isFiltersOpen)
         if (isFiltersOpen) {
             setDraftShowFuture(showFuture)
             setDraftSelectedCourseId(selectedCourseId)
             setDraftEventTypeFilter(eventTypeFilter)
         }
-    }, [isFiltersOpen, showFuture, selectedCourseId, eventTypeFilter])
+    }
 
     const todayStr = format(new Date(), 'yyyy-MM-dd')
 
