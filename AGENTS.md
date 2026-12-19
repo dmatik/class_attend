@@ -30,7 +30,7 @@ To prevent hallucinated dependencies and architectural mismatches, adhere strict
 
 | Layer | Standard In This Project | Strict Rules & What NOT to Do |
 | :--- | :--- | :--- |
-| **Frontend Framework** | **React 19** + **TypeScript 6** + **Vite 7** | Ref is a standard prop in React 19 (no `forwardRef`). Use functional components and hooks only. |
+| **Frontend Framework** | **React 19** + **TypeScript 6** + **Vite 8** | Ref is a standard prop in React 19 (no `forwardRef`). Use functional components and hooks only. |
 | **UI Components** | **Radix UI Primitives** + **Tailwind CSS 3.4** | All headless components live in [`src/components/ui/`](src/components/ui). Combine classes using `cn()` from `@/lib/utils`. Do not install extra component libraries (MUI, Chakra, AntD). |
 | **Icons** | **Lucide React** (`lucide-react`) | Use existing Lucide icons. |
 | **State & HTTP** | React Hooks (`useState`, `useEffect`) + Native `fetch` | No Axios, Redux, or TanStack Query. Use native `fetch` with `Authorization: Bearer ${token}`. |
