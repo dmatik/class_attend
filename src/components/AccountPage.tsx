@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 import { User, Lock, Upload, LogOut, Check, Shield, Loader2, Camera, Trash2, Fingerprint, Plus, Smartphone, Laptop, Key } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -61,12 +61,7 @@ export function AccountPage({ user, token, onUpdateUser, onLogout }: AccountPage
   const [deletingPasskey, setDeletingPasskey] = useState(false)
   const [passkeySupported, setPasskeySupported] = useState(false)
 
-  useEffect(() => {
-    setPasskeySupported(isPasskeySupported())
-    loadPasskeys()
-  }, [])
-
-  const loadPasskeys = async () => {
+  const loadPasskeys = useCallback(async () => {
     setLoadingPasskeys(true)
     try {
       const list = await fetchUserPasskeys(token)
@@ -76,7 +71,12 @@ export function AccountPage({ user, token, onUpdateUser, onLogout }: AccountPage
     } finally {
       setLoadingPasskeys(false)
     }
-  }
+  }, [token])
+
+  useEffect(() => {
+    setPasskeySupported(isPasskeySupported())
+    loadPasskeys()
+  }, [loadPasskeys])
 
   const handleStartAddPasskey = () => {
     if (!passkeySupported) {
