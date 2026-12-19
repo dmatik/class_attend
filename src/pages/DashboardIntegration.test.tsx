@@ -21,7 +21,7 @@ vi.mock('react-i18next', () => ({
 
 // Mock DatePicker to be a simple input for testing
 vi.mock('@/components/ui/date-picker', () => ({
-    DatePicker: ({ date, setDate, placeholder }: any) => (
+    DatePicker: ({ date, setDate, placeholder }: { date?: Date; setDate: (d?: Date) => void; placeholder?: string }) => (
         <input
             data-testid="mock-datepicker"
             placeholder={placeholder}
@@ -35,7 +35,7 @@ vi.mock('@/components/ui/date-picker', () => ({
 Object.defineProperty(window, 'scrollTo', { value: () => { }, writable: true });
 
 // Mock ResizeObserver
-(window as any).ResizeObserver = class ResizeObserver {
+window.ResizeObserver = class ResizeObserver {
     observe() { }
     unobserve() { }
     disconnect() { }
@@ -45,7 +45,7 @@ describe('Dashboard Integration Flow', () => {
     // Setup fetch mock
     const fetchMock = vi.fn()
     beforeAll(() => {
-        (window as any).fetch = fetchMock
+        window.fetch = fetchMock
         vi.clearAllMocks()
     })
 
@@ -118,22 +118,27 @@ describe('Dashboard Integration Flow', () => {
         // 3. Verify Persistence (Wait for Save API Call)
         // We must wait for the save that includes our new course.
         await waitFor(() => {
-            const calls = fetchMock.mock.calls
-            const saveCall = calls.find((call: any) =>
+            const calls = fetchMock.mock.calls as Array<[string, RequestInit?]>
+            const saveCall = calls.find((call) =>
                 call[0] === '/api/data' &&
                 call[1] &&
                 call[1].method === 'POST' &&
+                typeof call[1].body === 'string' &&
                 call[1].body.includes('Integration Class')
             )
             expect(saveCall).toBeTruthy()
         }, { timeout: 3000 })
 
         // Get the saved data from the POST call
-        const saveCalls = fetchMock.mock.calls.filter((call: any) => call[0] === '/api/data' && call[1] && call[1].method === 'POST')
+        const saveCalls = (fetchMock.mock.calls as Array<[string, RequestInit?]>).filter(
+            (call) => call[0] === '/api/data' && call[1] && call[1].method === 'POST'
+        )
         // We want the one with data
-        const correctSave = saveCalls.find((call: any) => call[1].body.includes('Integration Class'))
-        if (!correctSave) throw new Error('Save call not found')
-        const savedData = JSON.parse((correctSave as any)[1].body)
+        const correctSave = saveCalls.find(
+            (call) => typeof call[1]?.body === 'string' && call[1].body.includes('Integration Class')
+        )
+        if (!correctSave || typeof correctSave[1]?.body !== 'string') throw new Error('Save call not found')
+        const savedData = JSON.parse(correctSave[1].body)
 
 
 

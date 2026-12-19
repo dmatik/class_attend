@@ -6,7 +6,7 @@ import type { Session } from '@/types'
 
 // Mock UI components to simplify testing logic and avoid Radix UI portal issues
 vi.mock('@/components/ui/select', () => ({
-    Select: ({ children, onValueChange, value }: any) => (
+    Select: ({ children, onValueChange, value }: { children: React.ReactNode; onValueChange: (val: string) => void; value?: string }) => (
         <select
             data-testid="mock-select"
             value={value}
@@ -17,19 +17,26 @@ vi.mock('@/components/ui/select', () => ({
     ),
     SelectTrigger: () => null,
     SelectValue: () => null,
-    SelectContent: ({ children }: any) => <>{children}</>,
-    SelectItem: ({ value, children }: any) => <option value={value}>{children}</option>,
+    SelectContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => <option value={value}>{children}</option>,
 }))
 
 // Mock framer-motion to avoid animation issues in tests
 vi.mock('framer-motion', async () => {
     const actual = await vi.importActual('framer-motion')
+    const stripMotionProps = (props: Record<string, unknown>) => {
+        const clean = { ...props }
+        delete clean.layout
+        delete clean.whileTap
+        delete clean.whileHover
+        return clean
+    }
     return {
         ...actual,
         AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
         motion: {
-            div: ({ children, layout, whileTap, whileHover, ...props }: any) => <div {...props}>{children}</div>,
-            button: ({ children, layout, whileTap, whileHover, ...props }: any) => <button {...props}>{children}</button>,
+            div: ({ children, ...props }: { children?: React.ReactNode } & Record<string, unknown>) => <div {...stripMotionProps(props)}>{children}</div>,
+            button: ({ children, ...props }: { children?: React.ReactNode } & Record<string, unknown>) => <button {...stripMotionProps(props)}>{children}</button>,
         }
     }
 })

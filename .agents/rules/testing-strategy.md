@@ -12,7 +12,7 @@
 
 ### Runner Configuration Rules
 1. `vite.config.ts` **must** explicitly include `src/**/*.{test,spec}.{ts,tsx}` and exclude `e2e/**` so Vitest never attempts to execute Playwright specs.
-2. `.github/workflows/build-and-test.yml` **must only run `npm test`**. Never add Playwright commands or browser installs to CI workflows.
+2. `.github/workflows/ci.yml` **must only run `npm test`**. Never add Playwright commands or browser installs to CI workflows.
 
 ---
 

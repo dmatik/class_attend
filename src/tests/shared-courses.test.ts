@@ -48,7 +48,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       VALUES (?, ?, ?)
     `).run(c1, u1, now)
 
-    const count = db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as any
+    const count = db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as { c: number }
     expect(count.c).toBe(1)
   })
 
@@ -59,7 +59,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       VALUES (?, ?, ?)
     `).run(c1, u2, now)
 
-    const members = db.prepare('SELECT user_id FROM course_users WHERE course_id = ?').all(c1) as any[]
+    const members = db.prepare('SELECT user_id FROM course_users WHERE course_id = ?').all(c1) as Array<{ user_id: string }>
     expect(members.map(m => m.user_id)).toContain(u1)
     expect(members.map(m => m.user_id)).toContain(u2)
     expect(members.length).toBe(2)
@@ -77,7 +77,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       SELECT s.id FROM sessions s
       JOIN course_users cu ON cu.course_id = s.course_id
       WHERE cu.user_id = ?
-    `).all(u1) as any[]
+    `).all(u1) as Array<{ id: string }>
     expect(u1Sessions.map(s => s.id)).toContain(s1)
 
     // User 2 sees session
@@ -85,7 +85,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       SELECT s.id FROM sessions s
       JOIN course_users cu ON cu.course_id = s.course_id
       WHERE cu.user_id = ?
-    `).all(u2) as any[]
+    `).all(u2) as Array<{ id: string }>
     expect(u2Sessions.map(s => s.id)).toContain(s1)
 
     // User 3 does NOT see session
@@ -93,13 +93,13 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       SELECT s.id FROM sessions s
       JOIN course_users cu ON cu.course_id = s.course_id
       WHERE cu.user_id = ?
-    `).all(u3) as any[]
+    `).all(u3) as Array<{ id: string }>
     expect(u3Sessions.map(s => s.id)).not.toContain(s1)
   })
 
   it('orphan prevention: enforces course must have at least one member', () => {
     // Current members of c1: u1, u2
-    const memberCount = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as any).c
+    const memberCount = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as { c: number }).c
     expect(memberCount).toBe(2)
 
     // Removing u2 is allowed since memberCount > 1
@@ -107,7 +107,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
       db.prepare('DELETE FROM course_users WHERE course_id = ? AND user_id = ?').run(c1, u2)
     }
 
-    const remainingCount = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as any).c
+    const remainingCount = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(c1) as { c: number }).c
     expect(remainingCount).toBe(1)
 
     // Attempting to remove the last member should be blocked by application rule
@@ -128,9 +128,9 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
     `).run(c2, u3, now)
 
     // Simulate delete user logic from DELETE /api/admin/users/:id
-    const userCourses = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(u3) as any[]
+    const userCourses = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(u3) as Array<{ course_id: string }>
     for (const { course_id } of userCourses) {
-      const count = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(course_id) as any).c
+      const count = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(course_id) as { c: number }).c
       if (count <= 1) {
         db.prepare('DELETE FROM courses WHERE id = ?').run(course_id)
       }
@@ -151,16 +151,16 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
     `).run(c1, u2, now)
 
     // u1 is primary creator of c1, but u2 is also a member
-    expect((db.prepare('SELECT user_id FROM courses WHERE id = ?').get(c1) as any).user_id).toBe(u1)
+    expect((db.prepare('SELECT user_id FROM courses WHERE id = ?').get(c1) as { user_id: string }).user_id).toBe(u1)
 
     // Simulate deleting u1
-    const userCourses = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(u1) as any[]
+    const userCourses = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(u1) as Array<{ course_id: string }>
     for (const { course_id } of userCourses) {
-      const count = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(course_id) as any).c
+      const count = (db.prepare('SELECT COUNT(*) as c FROM course_users WHERE course_id = ?').get(course_id) as { c: number }).c
       if (count <= 1) {
         db.prepare('DELETE FROM courses WHERE id = ?').run(course_id)
       } else {
-        const nextMember = db.prepare('SELECT user_id FROM course_users WHERE course_id = ? AND user_id != ? LIMIT 1').get(course_id, u1) as any
+        const nextMember = db.prepare('SELECT user_id FROM course_users WHERE course_id = ? AND user_id != ? LIMIT 1').get(course_id, u1) as { user_id: string } | undefined
         if (nextMember) {
           db.prepare('UPDATE courses SET user_id = ? WHERE id = ?').run(nextMember.user_id, course_id)
           db.prepare('UPDATE sessions SET user_id = ? WHERE course_id = ?').run(nextMember.user_id, course_id)
@@ -171,7 +171,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
     db.prepare('DELETE FROM users WHERE id = ?').run(u1)
 
     // Course c1 still exists and now belongs to u2!
-    const c1Row = db.prepare('SELECT * FROM courses WHERE id = ?').get(c1) as any
+    const c1Row = db.prepare('SELECT * FROM courses WHERE id = ?').get(c1) as { user_id: string }
     expect(c1Row).toBeDefined()
     expect(c1Row.user_id).toBe(u2)
 
@@ -199,12 +199,12 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
 
     // User B syncs without testCourseId (simulating stale browser state)
     // Application logic for DATA-01 in POST /api/data:
-    const userBAccessible = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(userB) as any[]
+    const userBAccessible = db.prepare('SELECT course_id FROM course_users WHERE user_id = ?').all(userB) as Array<{ course_id: string }>
     const submittedCourseIds = new Set<string>() // User B submits empty / other courses
 
     for (const { course_id } of userBAccessible) {
       if (!submittedCourseIds.has(course_id)) {
-        const count = (db.prepare('SELECT COUNT(*) as count FROM course_users WHERE course_id = ?').get(course_id) as any).count
+        const count = (db.prepare('SELECT COUNT(*) as count FROM course_users WHERE course_id = ?').get(course_id) as { count: number }).count
         if (count <= 1) {
           db.prepare('DELETE FROM courses WHERE id = ?').run(course_id)
         } else {
@@ -214,12 +214,12 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
     }
 
     // Verify course STILL exists for userA!
-    const courseStillExists = db.prepare('SELECT * FROM courses WHERE id = ?').get(testCourseId) as any
+    const courseStillExists = db.prepare('SELECT * FROM courses WHERE id = ?').get(testCourseId) as { name: string }
     expect(courseStillExists).toBeDefined()
     expect(courseStillExists.name).toBe('Preserved Course')
 
     // Sessions are preserved!
-    const sessionStillExists = db.prepare('SELECT * FROM sessions WHERE id = ?').get(testSessionId) as any
+    const sessionStillExists = db.prepare('SELECT * FROM sessions WHERE id = ?').get(testSessionId)
     expect(sessionStillExists).toBeDefined()
 
     // User A is still a member, User B was unlinked
@@ -249,7 +249,7 @@ describe('Shared Courses & Orphan Prevention Database System', () => {
     db.prepare('INSERT INTO course_users (course_id, user_id, created_at) VALUES (?, ?, ?)').run(courseId, memberId, now)
     db.prepare('INSERT INTO course_users (course_id, user_id, created_at) VALUES (?, ?, ?)').run(courseId, otherMemberId, now)
 
-    const course = db.prepare('SELECT user_id FROM courses WHERE id = ?').get(courseId) as any
+    const course = db.prepare('SELECT user_id FROM courses WHERE id = ?').get(courseId) as { user_id: string }
 
     const isAllowedToRemove = (actingId: string, targetId: string, courseOwnerId: string) => {
       return courseOwnerId === actingId || targetId === actingId

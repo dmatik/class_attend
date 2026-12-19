@@ -72,11 +72,11 @@ function App() {
   // Check auth session
   useEffect(() => {
     if (import.meta.env.MODE === 'test') {
-      setAuthChecking(false)
       return
     }
 
     if (!token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCurrentUser(null)
       setAuthChecking(false)
       return
@@ -142,6 +142,7 @@ function App() {
     }
 
     setLoading(true)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFetchError(null)
 
     fetch('/api/data', {
@@ -217,7 +218,9 @@ function App() {
   const isDirtyRef = useRef(false)
   const isInitialMount = useRef(true)
   const pendingDataRef = useRef({ courses, sessions })
-  pendingDataRef.current = { courses, sessions }
+  useEffect(() => {
+    pendingDataRef.current = { courses, sessions }
+  }, [courses, sessions])
 
   // Auto-Save Effect
   useEffect(() => {
@@ -330,7 +333,7 @@ function App() {
         title: t("management.toast.course_added_success"),
         description: t("management.toast.course_added_success_description", { sessionsAdded, courseName: course.name }),
       })
-    } catch (error) {
+    } catch {
       toast({
         variant: "destructive",
         title: t("management.toast.course_added_error"),

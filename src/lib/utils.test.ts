@@ -8,7 +8,9 @@ describe('cn utility', () => {
     })
 
     it('handles conditional classes', () => {
-        const result = cn('px-2', true && 'py-1', false && 'bg-red-500')
+        const isActive = true
+        const isDisabled = false
+        const result = cn('px-2', isActive && 'py-1', isDisabled && 'bg-red-500')
         expect(result).toBe('px-2 py-1')
     })
 

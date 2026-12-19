@@ -1,7 +1,7 @@
 # Class Attend 📱✨
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Build Status](https://img.shields.io/github/actions/workflow/status/dmatik/class_attend/build-and-test.yml?label=build)
+![CI Status](https://img.shields.io/github/actions/workflow/status/dmatik/class_attend/ci.yml?label=CI)
 [![Docker Pulls](https://img.shields.io/docker/pulls/dmatik/class-attend.svg)](https://hub.docker.com/r/dmatik/class-attend)
 ![Version](https://img.shields.io/badge/version-0.2.5-green)
 

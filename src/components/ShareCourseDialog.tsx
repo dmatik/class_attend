@@ -115,10 +115,10 @@ export function ShareCourseDialog({
                 variant: "success",
                 title: t('management.sharing.member_added_success')
             })
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast({
                 variant: "destructive",
-                title: err.message || t('common.error')
+                title: (err instanceof Error && err.message) || t('common.error')
             })
         } finally {
             setIsSubmitting(false)
@@ -172,10 +172,10 @@ export function ShareCourseDialog({
                     title: t('management.sharing.member_removed_success')
                 })
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast({
                 variant: "destructive",
-                title: err.message || t('common.error')
+                title: (err instanceof Error && err.message) || t('common.error')
             })
         } finally {
             setRemovingUserId(null)
