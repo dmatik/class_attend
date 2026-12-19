@@ -39,7 +39,7 @@ Whenever the user asks to "do code review", "review this PR/branch", or "review 
   1. **Bilingual i18n Completeness**: Zero hardcoded strings in JSX or UI. Every label, toast, dialog, and message must exist in *both* `src/locales/en.json` and `src/locales/he.json`.
   2. **Bi-directional & RTL Discipline**: Strictly use logical Tailwind CSS classes (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `text-end`). Zero physical directional classes (`pl-`, `pr-`, `ml-`, `mr-`, `text-left`, `text-right`). Pass `dir={i18n.dir()}` to popovers/dropdowns.
   3. **Vitest Unit & Component Coverage**: Validates pure functions, calculation logic, edge inputs, and component state transitions inside `src/`.
-  4. **Playwright E2E Isolation**: Tests located strictly in `e2e/`, using isolated temporary users (`createTestUser` and `deleteTestUser`) in `beforeEach`/`afterEach`. Zero pollution of CI workflows or production admin records.
+  4. **Playwright E2E Isolation**: Tests located strictly in `e2e/`, using isolated temporary users (`createTestUser` and `deleteTestUser`) in `beforeEach`/`afterEach`. Zero pollution of production admin records.
 
 ### C. Red Team: Adversarial Security & Reliability Reviewer (`red-team-reviewer`)
 - **Focus**: Exploitation vectors, stress testing, data integrity, and failure modes.

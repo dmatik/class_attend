@@ -6,13 +6,13 @@
 | :--- | :--- | :--- |
 | **Location** | `src/**/*.{test,spec}.{ts,tsx}` | `e2e/*.spec.ts` |
 | **Environment** | Node.js + `happy-dom` | Real Chromium Browser |
-| **Execution** | Local (`npm test`) & GitHub Actions CI | Local only (`npm run test:e2e`, `npm run test:e2e:headed`) |
+| **Execution** | Local (`npm test`) & CI (`Unit Tests` job) | Local (`npm run test:e2e`, `npm run test:e2e:headed`) & CI (`E2E Tests` job, Chromium) |
 | **Speed** | Fast (~8s for entire suite) | Full journey (~35s for full suite) |
 | **What to Test** | Pure functions, calculation logic, component states, dialogs, form validation errors | End-to-end user journeys, session persistence across refresh, SQLite roundtrip |
 
 ### Runner Configuration Rules
 1. `vite.config.ts` **must** explicitly include `src/**/*.{test,spec}.{ts,tsx}` and exclude `e2e/**` so Vitest never attempts to execute Playwright specs.
-2. `.github/workflows/ci.yml` **must only run `npm test`**. Never add Playwright commands or browser installs to CI workflows.
+2. `.github/workflows/ci.yml` runs 4 independent parallel jobs: `lint` (`npm run lint`), `build` (`npm run build`), `unit-tests` (`npm test`), and `e2e-tests` (Playwright Chromium with `NODE_ENV=test`).
 
 ---
 

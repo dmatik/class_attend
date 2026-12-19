@@ -27,7 +27,7 @@ Use this checklist to perform rigorous reviews of any code changes in `class_att
 
 ## 4. Test Strategy & Cleanliness
 - [ ] **Test Separation**: Did any Playwright tests leak into `src/`? (Vitest must only see `src/`).
-- [ ] **No CI Pollution**: Did `.github/workflows/` remain untouched with only `npm test`?
+- [ ] **CI Job Separation**: Are `lint`, `build`, `unit-tests`, and `e2e-tests` kept as separate parallel jobs in `.github/workflows/ci.yml`?
 - [ ] **Playwright Isolation**: Does every E2E test create and clean up a dedicated test user (`createTestUser` / `deleteTestUser`)?
 - [ ] **No Dirty Database State**: Did any test create records with `admin-default`?
 
