@@ -105,3 +105,21 @@ npm test
 npm run test:e2e
 ```
 
+---
+
+## 7. PR Titles & Release Notes
+
+The Release workflow drafts notes with GitHub's generator, which groups PRs by label (`.github/release.yml`). `.github/workflows/label-pr.yml` sets those labels from the PR title, so use Conventional Commits titles: `type(scope): subject`.
+
+| PR title | Label | Section |
+|---|---|---|
+| any type with `!` (e.g. `feat!:`) | `breaking-change` | 💥 Breaking Changes |
+| `feat`, `perf` | `enhancement` | ✨ New Features |
+| `fix` | `bug` | 🐛 Bug Fixes |
+| scope `localize`, `i18n`, `translations` | `translations` | 🌍 Translations |
+| `docs` | `documentation` | 📚 Documentation |
+| `chore`, `ci`, `build`, `refactor`, `test`, `style` | `maintenance` | 🧰 Maintenance |
+| scope `deps`, `deps-*` | `dependencies` | ⬆️ Dependency Updates |
+| anything else | none | 📦 Other Changes |
+
+Scope rules win over type rules. Add the `ignore-for-release` label to leave a PR out of the notes. When adding a label to the workflow, create it in the GitHub repository too.
