@@ -1,5 +1,5 @@
 # Stage 1: The Builder
-FROM node:25-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache python3 make g++
 COPY package.json package-lock.json ./
@@ -8,7 +8,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: The Final Production Image
-FROM node:25-alpine
+FROM node:26-alpine
 WORKDIR /app
 
 RUN apk add --no-cache python3 make g++
