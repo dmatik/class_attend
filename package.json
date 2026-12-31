@@ -83,8 +83,8 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.8",
-    "glob": "^14.0.6",
+    "minimatch": "^11.0.31",
+    "glob": "^15.0.14",
     "ajv@^8": "^8.18.0",
     "postcss-selector-parser": "^7.2.1",
     "@babel/plugin-transform-runtime": "^7.29.0"
