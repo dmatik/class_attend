@@ -4,6 +4,7 @@
 - **Never** execute `git commit` or `git push` unless the user explicitly commands it in the current turn.
 - If the user says "create a side branch", create and switch to the branch, but ask or wait for the user to instruct you to commit and push.
 - Keep all files unstaged and modified locally so the user has full review visibility before committing.
+- **Only exception**: while handling Dependabot, commit to a side branch, push it, open a PR and merge it when green, as described in [`dependabot-procedure.md`](dependabot-procedure.md).
 
 ## 2. Protected Main Branch: Always Use Side Branches
 - **Never push directly to `main`**. Pushing to `origin main` is strictly prohibited.
